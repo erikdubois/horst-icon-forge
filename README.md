@@ -14,26 +14,36 @@ just those, and stamp out one publishable repo per colour for each inherit base
 (`neo-candy-icons`, `Surfn`) — complete with `index.theme`, PKGBUILD recipe, and `flow-*`
 wiring.
 
-This repo is a **generator + recipe**, not an installable icon theme.
+This repo is a **generator + recipe**, not an installable icon theme. It is **self-contained**:
+the master SVG, the alias symlinks, and the scaffold templates all live here, so making a new
+theme needs nothing outside this folder (except the `~/EDU` / `~/KIRO-PKG-BUILD-ICONS` targets
+it writes into).
 
 ## What's here
 
-| File | Purpose |
+| Path | Purpose |
 |------|---------|
-| [`extract-places.sh`](./extract-places.sh) | Copy `places/` icons per colour from a source theme into a staging tree, add the shared alias symlinks, write each `index.theme`. |
-| [`scaffold-theme-repos.sh`](./scaffold-theme-repos.sh) | Turn the staging tree into full `~/EDU` source repos + `~/KIRO-PKG-BUILD-ICONS` recipes + meta packages. |
-| [`NEW-THEME.md`](./NEW-THEME.md) | **The recipe** — step-by-step checklist for creating a new theme set, with every gotcha. |
+| [`svg/green.svg`](./svg) | Master SVG — every colour is this with one accent hex swapped. + `extra.svg`, the upstream `generate-color-variations.py` (provenance). |
+| [`extra-links/`](./extra-links) | The shared folder-name alias symlinks dropped into every size dir. |
+| [`templates/`](./templates) | Scaffold files copied into each generated repo: `setup.sh`, `up.sh`, `.gitignore`, `kiro.jpg`, `LICENSE`, `build.sh`. |
+| [`render-colour.sh`](./render-colour.sh) | `render-colour.sh <Name> <hex>` → generate + render `build/Mint-Y-<Name>/places/…`. |
+| [`extract-places.sh`](./extract-places.sh) | Copy rendered `places/` per colour into `build/staging`, add aliases, strip trash, write each `index.theme`. |
+| [`scaffold-theme-repos.sh`](./scaffold-theme-repos.sh) | Turn staging into `~/EDU` repos + `~/KIRO-PKG-BUILD-ICONS` recipes + metas. Skips repos that already have `.git` (safe re-runs). |
+| [`NEW-THEME.md`](./NEW-THEME.md) | **The recipe** — full checklist with every gotcha. |
 
-## Quick start (new theme set)
+`build/` (generated SVGs, rendered PNGs, staging) is git-ignored.
 
-1. Read [`NEW-THEME.md`](./NEW-THEME.md) end to end.
-2. Edit the `CONFIG` block at the top of `extract-places.sh` (source dir, colour→suffix map,
-   inherit bases) and run it → staging output.
-3. Edit the `CONFIG` block of `scaffold-theme-repos.sh` and run it → repos + recipes + metas.
-4. Wire flows, run the quality gates, `git init`/commit, then publish (see the recipe).
+## Quick start — add one colour
 
-The currently-checked-in config produces the **Horst** collection (14 colours × 2 families)
-from `linuxmint/mint-y-icons`, kept as the working reference.
+```bash
+./render-colour.sh Casablanca fdb95b     # generate + render the variant
+./extract-places.sh Casablanca           # -> build/staging (one colour)
+./scaffold-theme-repos.sh Casablanca     # create the 2 repos + recipes; metas refreshed
+```
+
+No args = process the whole collection. The checked-in config reproduces the **Horst**
+collection (15 colours × 2 families: `neo-candy-icons` + `Surfn`). See [`NEW-THEME.md`](./NEW-THEME.md)
+for flow wiring, quality gates, and the publish step.
 
 ## License
 

@@ -30,10 +30,9 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 # ║  CONFIGURE FOR YOUR THEME SET — edit everything in this block. ║
 # ║  Defaults reproduce the Horst collection from mint-y-icons.    ║
 # ╚══════════════════════════════════════════════════════════════╝
-SRC_THEME_ROOT="$HOME/Documents/mint-y-icons/mint-y-icons-master-arcolinux"
-SRC_ICONS="$SRC_THEME_ROOT/usr/share/icons"                     # source per-colour variants
-EXTRA_LINKS="$HOME/Documents/mint-y-icons/Extra links needed for our 20+ desktops"
-OUT_DIR="$HOME/Documents/mint-y-icons/horst-output"             # staging output
+SRC_ICONS="$SCRIPT_DIR/build"                 # rendered Mint-Y-<Colour> variants (render-colour.sh)
+EXTRA_LINKS="$SCRIPT_DIR/extra-links"         # vendored alias symlinks
+OUT_DIR="$SCRIPT_DIR/build/staging"           # staging output (consumed by scaffold)
 
 # The two - and only two - valid inherit bases (both installed in /usr/share/icons).
 NEO_INHERITS="neo-candy-icons,hicolor"
@@ -58,6 +57,7 @@ declare -A SUFFIX=(
   [Mint-Y-Spring-Rain]="Lilac"
   [Mint-Y-Teal]="Teal"
   [Mint-Y-Yellow]="Yellow"
+  [Mint-Y-Casablanca]="Casablanca"
 )
 
 # ── Colours ──────────────────────────────────────────────────────
@@ -185,9 +185,14 @@ main() {
 
   mkdir -p "$OUT_DIR"
 
-  local variant
+  # Optional args = suffix values to build (e.g. Casablanca). No args = all.
+  local want=("$@") variant suffix
   for variant in $(printf '%s\n' "${!SUFFIX[@]}" | sort); do
-    build_variant "$variant" "${SUFFIX[$variant]}"
+    suffix="${SUFFIX[$variant]}"
+    if [ "${#want[@]}" -gt 0 ] && ! printf '%s\n' "${want[@]}" | grep -qxF "$suffix"; then
+      continue
+    fi
+    build_variant "$variant" "$suffix"
   done
 
   log_section "Generated $(( ${#SUFFIX[@]} * 2 )) themes - checking for broken links"

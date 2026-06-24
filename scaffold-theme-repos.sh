@@ -28,20 +28,21 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 # ║  CONFIGURE FOR YOUR THEME SET — must match extract-places.sh.  ║
 # ║  STAGING = the extractor's OUT_DIR. Defaults = Horst.          ║
 # ╚══════════════════════════════════════════════════════════════╝
-STAGING="$HOME/Documents/mint-y-icons/horst-output"
+STAGING="$SCRIPT_DIR/build/staging"           # = extract-places.sh OUT_DIR
 EDU="$HOME/EDU"
 PKGBASE="$HOME/KIRO-PKG-BUILD-ICONS"
 
-NEO_MODEL="$EDU/neo-candy-mint-y-blue"
-SURFN_MODEL="$EDU/surfn-mint-y-blue"
-BUILD_SH="$PKGBASE/neo-candy-mint-y-blue/build.sh"   # identical across families
+# Self-contained templates (setup.sh, up.sh, .gitignore, kiro.jpg, LICENSE, build.sh).
+NEO_MODEL="$SCRIPT_DIR/templates"
+SURFN_MODEL="$SCRIPT_DIR/templates"
+BUILD_SH="$SCRIPT_DIR/templates/build.sh"   # identical across families
 
 PKGVER="26.06"
 PKGREL="01"
 DATESTAMP="2026.06.24"
 
 # Capitalised colour suffixes (lowercase form derived per colour).
-SUFFIXES=(Green Aqua Blue Dark-Blue Brown Grey Lilac Orange Pink Purple Red Sand Teal Yellow)
+SUFFIXES=(Green Aqua Blue Dark-Blue Brown Grey Lilac Orange Pink Purple Red Sand Teal Yellow Casablanca)
 
 # ── Colours ──────────────────────────────────────────────────────
 if [ -t 1 ]; then
@@ -199,14 +200,20 @@ build_repo() {
   local model
   [ "$family" = "neo" ] && model="$NEO_MODEL" || model="$SURFN_MODEL"
 
+  # ---- source repo under ~/EDU ----
+  local repodir="$EDU/$repo"
+  # Never clobber an already-initialised (published) repo — keeps re-runs safe.
+  if [ -d "$repodir/.git" ]; then
+    log_info "skip existing repo (has .git): $repo"
+    return 0
+  fi
+
   local src_theme="$STAGING/$theme"
   if [ ! -d "$src_theme" ]; then
-    log_error "missing staging payload: $src_theme (run extract-places-to-horst.sh first)"
+    log_error "missing staging payload: $src_theme (run extract-places.sh first)"
     exit 1
   fi
 
-  # ---- source repo under ~/EDU ----
-  local repodir="$EDU/$repo"
   log_info "repo  $repo"
   rm -rf "$repodir"
   mkdir -p "$repodir/usr/share/icons"
@@ -274,8 +281,13 @@ main() {
     [ -e "$m" ] || { log_error "required input missing: $m"; exit 1; }
   done
 
-  local s
+  # Optional args = suffix values to scaffold (e.g. Casablanca). No args = all.
+  # Metas are always regenerated from the full SUFFIXES list.
+  local want=("$@") s
   for s in "${SUFFIXES[@]}"; do
+    if [ "${#want[@]}" -gt 0 ] && ! printf '%s\n' "${want[@]}" | grep -qxF "$s"; then
+      continue
+    fi
     build_repo neo   "$s"
     build_repo surfn "$s"
   done

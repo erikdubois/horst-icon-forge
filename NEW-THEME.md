@@ -34,7 +34,24 @@ Never inherit from a theme that isn't installed (e.g. `Mint-Y` is **not** instal
 it breaks every non-folder icon). Both families use `license=('GPL3')` (the CC license is only on
 the top-level `surfn-icons-meta`, not per-colour repos).
 
-## 2 — Extract (`extract-places.sh`)
+## 1.5 — Generate & render a colour (`render-colour.sh`)
+
+If the colour **already exists** as a rendered source variant, skip to step 2. To create a
+**brand-new** colour (like Casablanca), generate it from the vendored master and render it —
+all inside this repo:
+
+```bash
+./render-colour.sh Casablanca fdb95b      # <Name> <hex>  -> build/Mint-Y-Casablanca/places/…
+```
+
+It swaps the green master accent (`8bb158` in `svg/green.svg`) for your hex and renders every
+size (+@2x) with Inkscape. Notes:
+- Inkscape 1.x syntax (`--export-filename`); `optipng` is optional and skipped if absent.
+- Add the colour to the extractor's `SUFFIX` map (`[Mint-Y-<Name>]="<Suffix>"`) and to the
+  scaffolder's `SUFFIXES` so it joins the metas.
+- Pick the hex deliberately — verify it renders the colour you mean.
+
+## 2 — Extract (`extract-places.sh [Suffix...]`)
 
 Edit the `CONFIG` block (source dir, extra-links dir, output dir, `SUFFIXES`, colour renames),
 then run. It, per colour × family, per size dir (16…128 + @2x):
@@ -55,7 +72,7 @@ Gotchas baked in:
   — verify the link targets exist (the alias `folder-open.png → folder-drag-accept.png` even
   supplies a missing `folder-open`).
 
-## 3 — Scaffold (`scaffold-theme-repos.sh`)
+## 3 — Scaffold (`scaffold-theme-repos.sh [Suffix...]`)
 
 Edit its `CONFIG` block (must match the extractor: collection name, `SUFFIXES`, model repos),
 then run. Per colour × family it creates:
@@ -135,3 +152,8 @@ flow-neo-candy-family metas           # neo-candy meta (built last)
 - Meta dirs need `build.sh` too (not just PKGBUILD), and have no source repo.
 - Flow `-all` wrappers + the `<collection>` group in the family dispatchers are **manual**.
 - Run `check-icons.sh`, privacy grep, and a dry-run `package()` before publishing.
+- The scaffolder **skips any repo that already has `.git`** — re-runs never clobber a published
+  repo. To regenerate one from scratch, delete its dir first. Metas always rebuild from the
+  full `SUFFIXES` list, so adding one colour and re-running keeps the metas correct.
+- Pass colour suffixes as args to `extract-places.sh` / `scaffold-theme-repos.sh` to act on a
+  subset; no args = the whole collection.
